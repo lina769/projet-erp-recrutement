@@ -1,0 +1,7 @@
+# Force les fins de ligne LF : évite les erreurs Docker/YAML quand une
+# membre travaille sous Windows (CRLF) et une autre sous Linux/macOS (LF).
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.pdf binary

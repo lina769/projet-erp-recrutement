@@ -1,0 +1,73 @@
+# =============================================================================
+#  Plateforme de Recrutement, Stages et Opportunités — ISG Sousse
+#  Stack commune à toute l'équipe : Odoo 19 + PostgreSQL 16 + n8n (version figée)
+#
+#  Démarrer :  docker compose up -d
+#  Arrêter  :  docker compose down        (les données sont conservées)
+#  Tout effacer (⚠ supprime les bases) : docker compose down -v
+# =============================================================================
+
+name: projet-erp-recrutement
+
+services:
+  # ---------------------------------------------------------------------------
+  #  1) PostgreSQL 16 — la base de données d'Odoo
+  # ---------------------------------------------------------------------------
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: odoo
+    volumes:
+      - odoo19-db-data:/var/lib/postgresql/data
+    healthcheck:
+      # Odoo ne démarre que lorsque PostgreSQL répond vraiment
+      test: ["CMD-SHELL", "pg_isready -U odoo -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---------------------------------------------------------------------------
+  #  2) Odoo 19 — l'application ERP (http://localhost:8069)
+  # ---------------------------------------------------------------------------
+  odoo:
+    image: odoo:19.0
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8069:8069"
+    volumes:
+      - ./config:/etc/odoo                  # odoo.conf
+      - ./custom_addons:/mnt/extra-addons   # nos modules personnalisés
+      - odoo19-web-data:/var/lib/odoo       # fichiers joints (CV, PDF...), sessions
+    # reload : recharge le Python quand un fichier change
+    # xml    : relit les vues XML sans réinstaller le module
+    command: --dev=reload,xml
+
+  # ---------------------------------------------------------------------------
+  #  3) n8n — les workflows d'automatisation (http://localhost:5678)
+  #     Version FIGÉE : tout le monde travaille avec exactement la même.
+  #     Ne changez pas ce numéro sans l'accord de la cheffe d'équipe.
+  # ---------------------------------------------------------------------------
+  n8n:
+    image: n8nio/n8n:1.121.3
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_PORT=5678
+      - N8N_SECURE_COOKIE=false        # nécessaire en http://localhost
+      - GENERIC_TIMEZONE=Africa/Tunis  # heure utilisée par les déclencheurs planifiés
+      - TZ=Africa/Tunis
+    volumes:
+      - n8n-data:/home/node/.n8n
+
+# Les volumes gardent vos données même si les conteneurs sont supprimés
+volumes:
+  odoo19-db-data:
+  odoo19-web-data:
+  n8n-data:
