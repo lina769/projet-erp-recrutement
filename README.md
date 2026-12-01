@@ -154,6 +154,19 @@ Messages de commit : `feat:` (nouveauté), `fix:` (correction), `docs:` (documen
 **Configuration Odoo** (offres, étapes, site web) : elle est stockée dans la base de données de chaque PC, pas dans Git. Pour la partager, sauvegarder la base depuis <http://localhost:8069/web/database/manager> (*Backup*) et déposer le fichier sur le Drive de l'équipe ; les autres le restaurent (*Restore*).
 **Module Odoo** : le code va dans `custom_addons/`, puis `docker compose restart odoo` ou *Applications → Mettre à jour*.
 
+⚠️ **Fichier `config/odoo.conf`** : après avoir utilisé le gestionnaire de bases d'Odoo, Odoo peut réécrire ce fichier (mot de passe chiffré, commentaires supprimés). Avant chaque `git add .`, vérifier avec `git status`. Si `config/odoo.conf` apparaît comme modifié, ne pas l'envoyer : `git restore config/odoo.conf`.
+
+## 🧰 Choix techniques
+
+| Sujet | Choix |
+| --- | --- |
+| **IA (workflow n°1)** | API **Gemini** (Google AI Studio) pour extraire du CV les compétences, les études, la ville et les langues. Solution de rechange : Mistral. Si l'IA est indisponible, le workflow utilise les compétences saisies dans le formulaire. |
+| **Données de test** | **CV fictifs uniquement** (y compris pour la démo) : les requêtes de l'offre gratuite peuvent servir à entraîner les modèles. |
+| **Clés et mots de passe** | Clé d'API et mot de passe d'application e-mail : **uniquement dans les credentials de n8n**, jamais dans Git, le README ou un document. |
+| **E-mails** | Un compte Gmail dédié au projet (adresse donnée par Lina, mot de passe d'application transmis en message privé), utilisé par n8n en SMTP. |
+| **Fuseau horaire** | `Africa/Tunis`, déjà réglé dans `docker-compose.yml` (`GENERIC_TIMEZONE` et `TZ`). |
+| **Version de n8n** | `n8nio/n8n:1.121.3`, figée : ne pas la changer sans l'accord de la cheffe d'équipe. |
+
 ## 🛠️ Commandes Docker utiles
 
 | Commande | Effet |
@@ -175,6 +188,7 @@ Messages de commit : `feat:` (nouveauté), `fix:` (correction), `docs:` (documen
 | Odoo affiche une erreur de base de données | `docker compose logs db` puis `docker compose restart odoo` |
 | Mon module n'apparaît pas dans Odoo | Activer le mode développeur, puis *Applications → Mettre à jour la liste des applications* |
 | n8n n'arrive pas à joindre Odoo | Utiliser `http://odoo:8069` et non `http://localhost:8069` |
+| `git status` montre `config/odoo.conf` modifié | Odoo l'a réécrit : ne pas l'envoyer, lancer `git restore config/odoo.conf` |
 
 ## 📐 Modélisation
 
