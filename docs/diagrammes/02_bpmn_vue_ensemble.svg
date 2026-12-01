@@ -107,7 +107,7 @@
 <rect x="438" y="620" width="216" height="74" rx="10" fill="none" stroke="#D9DEE8" stroke-width="1.4" stroke-dasharray="4 5"/>
 <text x="546.0" y="662.6" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" font-size="16" font-weight="400" fill="#D9DEE8" text-anchor="middle" ><tspan x="546.0" dy="0.0">—</tspan></text>
 <rect x="664" y="620" width="216" height="74" rx="10" fill="#FDECE8" stroke="#E5533D" stroke-width="1.6"/>
-<text x="772.0" y="653.4" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#1B2438" text-anchor="middle" ><tspan x="772.0" dy="0.0">Vérifie, calcule le</tspan><tspan x="772.0" dy="16.0">score, décide l'étape</tspan></text>
+<text x="772.0" y="653.4" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" font-size="12.5" font-weight="500" fill="#1B2438" text-anchor="middle" ><tspan x="772.0" dy="0.0">Vérifie, analyse le CV</tspan><tspan x="772.0" dy="16.0">(IA), calcule le score</tspan></text>
 <rect x="890" y="620" width="216" height="74" rx="10" fill="none" stroke="#D9DEE8" stroke-width="1.4" stroke-dasharray="4 5"/>
 <text x="998.0" y="662.6" font-family="Inter, 'DejaVu Sans', Arial, sans-serif" font-size="16" font-weight="400" fill="#D9DEE8" text-anchor="middle" ><tspan x="998.0" dy="0.0">—</tspan></text>
 <rect x="1116" y="620" width="216" height="74" rx="10" fill="#FDECE8" stroke="#E5533D" stroke-width="1.6"/>

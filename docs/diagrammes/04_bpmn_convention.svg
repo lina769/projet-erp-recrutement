@@ -35,7 +35,7 @@
 <path d="M372.0 162.0 L471.0 162.0 Q480.0 162.0 480.0 171.0 L480.0 253.5" fill="none" stroke="#3A4660" stroke-width="1.9" marker-end="url(#arrow)"/>
 <path d="M548.0 294.0 L647.0 294.0 Q656.0 294.0 656.0 303.0 L656.0 377.0" fill="none" stroke="#E5533D" stroke-width="1.9" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
 <path d="M724.0 417.5 L770.0 417.5" fill="none" stroke="#3A4660" stroke-width="1.9" marker-end="url(#arrow)"/>
-<path d="M822.0 417.5 L868.0 417.5" fill="none" stroke="#3A4660" stroke-width="1.9" marker-end="url(#arrow)"/>
+<path d="M822.0 417.5 L784.0 417.5 Q775.0 417.5 775.0 426.5 L775.0 523.5 Q775.0 532.5 766.0 532.5 L728.0 532.5" fill="none" stroke="#3A4660" stroke-width="1.9" marker-end="url(#arrow)"/>
 <path d="M796.0 443.5 L796.0 492.0" fill="none" stroke="#3A4660" stroke-width="1.9" marker-end="url(#arrow)"/>
 <path d="M728.0 532.5 L313.0 532.5 Q304.0 532.5 304.0 523.5 L304.0 211.0" fill="none" stroke="#E5533D" stroke-width="1.9" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
 <path d="M1004.0 417.5 L1044.0 417.5" fill="none" stroke="#3A4660" stroke-width="1.9" marker-end="url(#arrow)"/>
