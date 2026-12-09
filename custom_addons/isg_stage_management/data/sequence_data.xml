@@ -16,4 +16,10 @@
         <field name="key">isg_stage_management.n8n_webhook_url</field>
         <field name="value">http://n8n:5678/webhook/generer-convention</field>
     </record>
+
+    <!-- Webhook appelé quand une convention passe à « Signée » -->
+    <record id="param_isg_n8n_signed_webhook_url" model="ir.config_parameter">
+        <field name="key">isg_stage_management.n8n_signed_webhook_url</field>
+        <field name="value">http://n8n:5678/webhook/convention-signee</field>
+    </record>
 </odoo>

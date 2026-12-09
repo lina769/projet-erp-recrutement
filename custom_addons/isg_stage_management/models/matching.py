@@ -44,6 +44,9 @@ class HrApplicant(models.Model):
         string='Compétences personnalisées',
     )
     isg_city = fields.Char(string='Ville du candidat')
+    isg_extracted_skills = fields.Text(
+        string='Compétences extraites du CV',
+        help="Texte libre écrit par le workflow n8n n°1 après analyse IA du CV.")
 
     # Score : calculé par Odoo, mais modifiable (le workflow n8n n°1 peut
     # l'écrire directement après l'analyse IA du CV).
