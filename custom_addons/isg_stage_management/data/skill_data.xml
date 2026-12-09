@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="skill_python" model="isg.stage.skill"><field name="name">Python</field><field name="color">4</field></record>
+    <record id="skill_odoo" model="isg.stage.skill"><field name="name">Odoo</field><field name="color">10</field></record>
+    <record id="skill_javascript" model="isg.stage.skill"><field name="name">JavaScript</field><field name="color">3</field></record>
+    <record id="skill_sql" model="isg.stage.skill"><field name="name">SQL / PostgreSQL</field><field name="color">5</field></record>
+    <record id="skill_docker" model="isg.stage.skill"><field name="name">Docker</field><field name="color">8</field></record>
+    <record id="skill_git" model="isg.stage.skill"><field name="name">Git</field><field name="color">1</field></record>
+    <record id="skill_n8n" model="isg.stage.skill"><field name="name">n8n / Automatisation</field><field name="color">2</field></record>
+    <record id="skill_java" model="isg.stage.skill"><field name="name">Java</field><field name="color">9</field></record>
+    <record id="skill_php" model="isg.stage.skill"><field name="name">PHP / Laravel</field><field name="color">11</field></record>
+    <record id="skill_uml" model="isg.stage.skill"><field name="name">UML / Modélisation</field><field name="color">6</field></record>
+    <record id="skill_marketing" model="isg.stage.skill"><field name="name">Marketing digital</field><field name="color">7</field></record>
+    <record id="skill_accounting" model="isg.stage.skill"><field name="name">Comptabilité</field><field name="color">0</field></record>
+</odoo>

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_groups_privilege_isg_stage" model="res.groups.privilege">
+        <field name="name">Gestion des Stages ISG</field>
+        <field name="sequence">12</field>
+        <field name="category_id" ref="base.module_category_human_resources"/>
+    </record>
+
+    <!-- Utilisateur : consulte et traite les conventions (personnel de l'école) -->
+    <record id="group_isg_stage_user" model="res.groups">
+        <field name="name">Utilisateur</field>
+        <field name="sequence">10</field>
+        <field name="privilege_id" ref="res_groups_privilege_isg_stage"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <!-- Responsable : tous les droits sur le module + gestion du recrutement -->
+    <record id="group_isg_stage_manager" model="res.groups">
+        <field name="name">Responsable</field>
+        <field name="sequence">20</field>
+        <field name="privilege_id" ref="res_groups_privilege_isg_stage"/>
+        <field name="implied_ids" eval="[
+            (4, ref('group_isg_stage_user')),
+            (4, ref('hr_recruitment.group_hr_recruitment_user')),
+        ]"/>
+    </record>
+
+    <!-- L'administrateur est automatiquement Responsable -->
+    <record id="base.group_system" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('group_isg_stage_manager'))]"/>
+    </record>
+
+    <!-- Portail : une entreprise voit les conventions de ses offres,
+         un étudiant voit uniquement ses propres conventions. -->
+    <record id="rule_isg_stage_agreement_portal" model="ir.rule">
+        <field name="name">Convention de stage : portail (entreprise ou étudiant concerné)</field>
+        <field name="model_id" ref="model_isg_stage_agreement"/>
+        <field name="groups" eval="[(4, ref('base.group_portal'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+        <field name="domain_force">['|',
+            ('partner_company_id', '=', user.partner_id.commercial_partner_id.id),
+            ('applicant_partner_id', '=', user.partner_id.id)]</field>
+    </record>
+</odoo>

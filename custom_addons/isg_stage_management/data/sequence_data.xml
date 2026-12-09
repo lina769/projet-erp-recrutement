@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="seq_isg_stage_agreement" model="ir.sequence">
+        <field name="name">Convention de stage</field>
+        <field name="code">isg.stage.agreement</field>
+        <field name="prefix">CONV/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="number_next">1</field>
+        <field name="number_increment">1</field>
+    </record>
+
+    <!-- URL du webhook n8n (modifiable dans Paramètres > Technique > Paramètres système).
+         Workflow ACTIF  : http://n8n:5678/webhook/generer-convention
+         Mode test n8n   : http://n8n:5678/webhook-test/generer-convention -->
+    <record id="param_isg_n8n_webhook_url" model="ir.config_parameter">
+        <field name="key">isg_stage_management.n8n_webhook_url</field>
+        <field name="value">http://n8n:5678/webhook/generer-convention</field>
+    </record>
+</odoo>
