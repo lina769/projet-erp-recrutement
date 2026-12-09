@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_isg_stage_root" name="Gestion des stages" sequence="30"
+              web_icon="isg_stage_management,static/description/icon.png"
+              groups="isg_stage_management.group_isg_stage_user"/>
+
+    <menuitem id="menu_isg_stage_agreement" name="Conventions de stage"
+              parent="menu_isg_stage_root" action="action_isg_stage_agreement" sequence="10"/>
+
+    <menuitem id="menu_isg_stage_matching" name="Matching candidats / offres"
+              parent="menu_isg_stage_root" action="action_isg_matching" sequence="20"/>
+
+    <menuitem id="menu_isg_stage_partner_jobs" name="Offres des partenaires"
+              parent="menu_isg_stage_root" action="action_isg_partner_jobs" sequence="30"/>
+
+    <menuitem id="menu_isg_stage_config" name="Configuration"
+              parent="menu_isg_stage_root" sequence="90"
+              groups="isg_stage_management.group_isg_stage_manager"/>
+
+    <menuitem id="menu_isg_stage_skill" name="Compétences"
+              parent="menu_isg_stage_config" action="action_isg_stage_skill" sequence="10"/>
+</odoo>
