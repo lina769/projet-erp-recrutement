@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ========== Fiche candidat (hr.applicant) ========== -->
+    <record id="view_applicant_custom_skills" model="ir.ui.view">
+        <field name="name">hr.applicant.custom.skills.form</field>
+        <field name="model">hr.applicant</field>
+        <field name="inherit_id" ref="hr_recruitment.hr_applicant_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_isg_create_agreement" type="object"
+                        string="Créer la convention de stage"
+                        groups="isg_stage_management.group_isg_stage_user"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Stage et matching" name="isg_stage">
+                    <group>
+                        <group string="Profil">
+                            <field name="custom_skill_ids" widget="many2many_tags"
+                                   options="{'color_field': 'color'}"/>
+                            <field name="isg_city"/>
+                            <field name="isg_extracted_skills"/>
+                        </group>
+                        <group string="Compatibilité avec l'offre">
+                            <field name="isg_matching_score"/>
+                            <field name="isg_matching_level"/>
+                            <field name="isg_matching_note"/>
+                            <button name="action_isg_recompute_matching" type="object"
+                                    string="Recalculer le score" class="btn-secondary"/>
+                        </group>
+                    </group>
+                    <group string="Conventions de stage" invisible="not isg_agreement_count">
+                        <field name="isg_agreement_count" invisible="1"/>
+                        <field name="isg_agreement_ids" nolabel="1" readonly="1">
+                            <list>
+                                <field name="name"/>
+                                <field name="start_date"/>
+                                <field name="end_date"/>
+                                <field name="state"/>
+                            </list>
+                        </field>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ========== Fiche offre (hr.job) ========== -->
+    <record id="view_job_custom_skills" model="ir.ui.view">
+        <field name="name">hr.job.custom.skills.form</field>
+        <field name="model">hr.job</field>
+        <field name="inherit_id" ref="hr.view_hr_job_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/notebook" position="before">
+                <group name="isg_partner" string="Offre de stage">
+                    <group>
+                        <field name="partner_company_id"/>
+                        <field name="isg_city"/>
+                    </group>
+                    <group>
+                        <field name="isg_min_degree_id"/>
+                    </group>
+                </group>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Compétences et matching" name="isg_skills">
+                    <group>
+                        <field name="custom_skill_ids" widget="many2many_tags"
+                               options="{'color_field': 'color'}"/>
+                    </group>
+                    <field name="application_ids" readonly="1"
+                           groups="hr_recruitment.group_hr_recruitment_interviewer">
+                        <list default_order="isg_matching_score desc">
+                            <field name="partner_name"/>
+                            <field name="stage_id"/>
+                            <field name="custom_skill_ids" widget="many2many_tags"/>
+                            <field name="isg_matching_score"/>
+                            <field name="isg_matching_level" widget="badge"
+                                   decoration-success="isg_matching_level == 'high'"
+                                   decoration-warning="isg_matching_level == 'medium'"
+                                   decoration-danger="isg_matching_level == 'low'"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ========== Tableau de matching : candidats par offre avec leur score ========== -->
+    <record id="view_isg_matching_list" model="ir.ui.view">
+        <field name="name">hr.applicant.isg.matching.list</field>
+        <field name="model">hr.applicant</field>
+        <field name="arch" type="xml">
+            <list string="Matching candidats / offres" create="0" edit="0" delete="0"
+                  default_order="isg_matching_score desc"
+                  decoration-success="isg_matching_level == 'high'"
+                  decoration-warning="isg_matching_level == 'medium'"
+                  decoration-danger="isg_matching_level == 'low'">
+                <field name="job_id"/>
+                <field name="partner_name"/>
+                <field name="stage_id"/>
+                <field name="type_id" string="Niveau d'études"/>
+                <field name="isg_city"/>
+                <field name="custom_skill_ids" widget="many2many_tags"/>
+                <field name="isg_matching_score" sum="Total"/>
+                <field name="isg_matching_level" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_isg_matching_pivot" model="ir.ui.view">
+        <field name="name">hr.applicant.isg.matching.pivot</field>
+        <field name="model">hr.applicant</field>
+        <field name="arch" type="xml">
+            <pivot string="Matching candidats / offres">
+                <field name="job_id" type="row"/>
+                <field name="isg_matching_level" type="col"/>
+                <field name="isg_matching_score" type="measure" string="Score moyen"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_isg_matching_search" model="ir.ui.view">
+        <field name="name">hr.applicant.isg.matching.search</field>
+        <field name="model">hr.applicant</field>
+        <field name="arch" type="xml">
+            <search string="Matching">
+                <field name="partner_name"/>
+                <field name="job_id"/>
+                <field name="custom_skill_ids"/>
+                <field name="isg_city"/>
+                <filter name="m_high" string="Score élevé (≥ 70 %)" domain="[('isg_matching_level', '=', 'high')]"/>
+                <filter name="m_medium" string="Score moyen (40-69 %)" domain="[('isg_matching_level', '=', 'medium')]"/>
+                <filter name="m_low" string="Score faible (&lt; 40 %)" domain="[('isg_matching_level', '=', 'low')]"/>
+                <group>
+                    <filter name="g_job" string="Offre" context="{'group_by': 'job_id'}"/>
+                    <filter name="g_level" string="Niveau de matching" context="{'group_by': 'isg_matching_level'}"/>
+                    <filter name="g_stage" string="Étape" context="{'group_by': 'stage_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_isg_matching" model="ir.actions.act_window">
+        <field name="name">Matching candidats / offres</field>
+        <field name="res_model">hr.applicant</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="domain">[('job_id', '!=', False)]</field>
+        <field name="context">{'search_default_g_job': 1}</field>
+        <field name="search_view_id" ref="view_isg_matching_search"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_isg_matching_list')}),
+            (0, 0, {'view_mode': 'pivot', 'view_id': ref('view_isg_matching_pivot')})]"/>
+    </record>
+
+    <!-- ========== Offres des entreprises partenaires ========== -->
+    <record id="action_isg_partner_jobs" model="ir.actions.act_window">
+        <field name="name">Offres des entreprises partenaires</field>
+        <field name="res_model">hr.job</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('partner_company_id', '!=', False)]</field>
+        <field name="context">{'search_default_group_company': 1}</field>
+    </record>
+
+    <record id="view_isg_partner_job_search" model="ir.ui.view">
+        <field name="name">hr.job.isg.search</field>
+        <field name="model">hr.job</field>
+        <field name="inherit_id" ref="hr.view_job_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="partner_company_id"/>
+                <group>
+                    <filter name="group_company" string="Entreprise partenaire"
+                            context="{'group_by': 'partner_company_id'}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

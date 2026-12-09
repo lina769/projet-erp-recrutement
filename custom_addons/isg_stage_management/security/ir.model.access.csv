@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_isg_stage_skill_user,isg.stage.skill user,model_isg_stage_skill,isg_stage_management.group_isg_stage_user,1,0,0,0
+access_isg_stage_skill_manager,isg.stage.skill manager,model_isg_stage_skill,isg_stage_management.group_isg_stage_manager,1,1,1,1
+access_isg_stage_skill_portal,isg.stage.skill portal,model_isg_stage_skill,base.group_portal,1,0,0,0
+access_isg_stage_agreement_user,isg.stage.agreement user,model_isg_stage_agreement,isg_stage_management.group_isg_stage_user,1,1,1,0
+access_isg_stage_agreement_manager,isg.stage.agreement manager,model_isg_stage_agreement,isg_stage_management.group_isg_stage_manager,1,1,1,1
+access_isg_stage_agreement_portal,isg.stage.agreement portal,model_isg_stage_agreement,base.group_portal,1,0,0,0

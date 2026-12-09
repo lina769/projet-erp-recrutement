@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_isg_stage_agreement_list" model="ir.ui.view">
+        <field name="name">isg.stage.agreement.list</field>
+        <field name="model">isg.stage.agreement</field>
+        <field name="arch" type="xml">
+            <list string="Conventions de stage"
+                  decoration-info="state == 'sent'"
+                  decoration-success="state == 'signed'"
+                  decoration-muted="state == 'completed'">
+                <field name="name"/>
+                <field name="applicant_id"/>
+                <field name="job_id"/>
+                <field name="partner_company_id" optional="show"/>
+                <field name="responsable_id" optional="hide"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+                <field name="matching_score" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'sent'"
+                       decoration-success="state == 'signed'"
+                       decoration-muted="state in ('draft', 'completed')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_isg_stage_agreement_form" model="ir.ui.view">
+        <field name="name">isg.stage.agreement.form</field>
+        <field name="model">isg.stage.agreement</field>
+        <field name="arch" type="xml">
+            <form string="Convention de stage">
+                <header>
+                    <button name="action_generate_agreement" type="object"
+                            string="Générer la convention" class="btn-primary"
+                            invisible="state not in ('draft', 'sent')"/>
+                    <button name="action_mark_sent" type="object" string="Marquer comme envoyée"
+                            invisible="state != 'draft'"/>
+                    <button name="action_mark_signed" type="object" string="Marquer comme signée"
+                            class="btn-primary" invisible="state != 'sent'"/>
+                    <button name="action_mark_completed" type="object" string="Terminer le stage"
+                            invisible="state != 'signed'"/>
+                    <button name="%(action_report_isg_stage_agreement)d" type="action"
+                            string="Télécharger la convention PDF" class="btn-secondary"/>
+                    <button name="action_reset_draft" type="object" string="Remettre en brouillon"
+                            invisible="state in ('draft', 'completed')"
+                            confirm="Remettre cette convention en brouillon ?"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,sent,signed,completed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_attachments" type="object"
+                                class="oe_stat_button" icon="fa-paperclip">
+                            <field name="attachment_count" widget="statinfo" string="Documents"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Stagiaire et offre">
+                            <field name="applicant_id"/>
+                            <field name="candidate_email"/>
+                            <field name="job_id"/>
+                            <field name="partner_company_id"/>
+                            <field name="matching_score"/>
+                        </group>
+                        <group string="Stage">
+                            <field name="subject"/>
+                            <field name="start_date"/>
+                            <field name="end_date"/>
+                            <field name="duration_days"/>
+                            <field name="supervisor"/>
+                            <field name="supervisor_email"/>
+                            <field name="responsable_id"/>
+                        </group>
+                    </group>
+                    <group string="Suivi" invisible="not sent_date and not signed_date">
+                        <field name="sent_date"/>
+                        <field name="signed_date"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_isg_stage_agreement_kanban" model="ir.ui.view">
+        <field name="name">isg.stage.agreement.kanban</field>
+        <field name="model">isg.stage.agreement</field>
+        <field name="arch" type="xml">
+            <kanban string="Conventions de stage" default_group_by="state" group_create="false">
+                <templates>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold"/>
+                        <div><field name="applicant_id"/></div>
+                        <div class="text-muted"><field name="job_id"/></div>
+                        <div class="text-muted small">
+                            <field name="start_date"/> → <field name="end_date"/>
+                        </div>
+                        <footer>
+                            <span class="badge text-bg-info">
+                                <field name="matching_score"/> %
+                            </span>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_isg_stage_agreement_search" model="ir.ui.view">
+        <field name="name">isg.stage.agreement.search</field>
+        <field name="model">isg.stage.agreement</field>
+        <field name="arch" type="xml">
+            <search string="Conventions de stage">
+                <field name="name"/>
+                <field name="applicant_id"/>
+                <field name="job_id"/>
+                <field name="partner_company_id"/>
+                <field name="subject"/>
+                <field name="responsable_id"/>
+                <filter name="f_mine" string="Mes conventions" domain="[('responsable_id', '=', uid)]"/>
+                <filter name="f_draft" string="Brouillon" domain="[('state', '=', 'draft')]"/>
+                <filter name="f_sent" string="Envoyées" domain="[('state', '=', 'sent')]"/>
+                <filter name="f_signed" string="Signées" domain="[('state', '=', 'signed')]"/>
+                <filter name="f_completed" string="Terminées" domain="[('state', '=', 'completed')]"/>
+                <group>
+                    <filter name="g_state" string="État" context="{'group_by': 'state'}"/>
+                    <filter name="g_company" string="Entreprise" context="{'group_by': 'partner_company_id'}"/>
+                    <filter name="g_job" string="Offre" context="{'group_by': 'job_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_isg_stage_agreement" model="ir.actions.act_window">
+        <field name="name">Conventions de stage</field>
+        <field name="res_model">isg.stage.agreement</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Créez votre première convention de stage</p>
+            <p>Sélectionnez un candidat, renseignez le sujet et les dates, puis cliquez sur « Générer la convention ».</p>
+        </field>
+    </record>
+</odoo>

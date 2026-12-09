@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_isg_stage_agreement" model="ir.actions.report">
+        <field name="name">Convention de stage</field>
+        <field name="model">isg.stage.agreement</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">isg_stage_management.report_isg_stage_agreement</field>
+        <field name="report_file">isg_stage_management.report_isg_stage_agreement</field>
+        <field name="print_report_name">'Convention - %s' % (object.name or '').replace('/', '-')</field>
+        <field name="binding_model_id" ref="isg_stage_management.model_isg_stage_agreement"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_isg_stage_agreement">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2 class="text-center mb-1">CONVENTION DE STAGE</h2>
+                        <p class="text-center text-muted">
+                            Référence : <span t-field="o.name"/>
+                        </p>
+                        <hr/>
+
+                        <h5 style="margin-top:20px;">Entre les parties</h5>
+                        <table style="width:100%; border-collapse:collapse; margin-bottom:15px;">
+                            <tr>
+                                <td style="width:50%; vertical-align:top; padding:6px; border:1px solid #999;">
+                                    <strong>L'entreprise d'accueil</strong><br/>
+                                    <span t-out="o.partner_company_id.name or '—'"/><br/>
+                                    <span t-out="o.format_address(o.partner_company_id)"/>
+                                    <t t-if="o.supervisor">
+                                        <br/>Encadrant : <span t-field="o.supervisor"/>
+                                    </t>
+                                </td>
+                                <td style="width:50%; vertical-align:top; padding:6px; border:1px solid #999;">
+                                    <strong>Le stagiaire</strong><br/>
+                                    <span t-out="o.applicant_id.partner_name or o.applicant_id.display_name"/><br/>
+                                    <span t-out="o.applicant_id.email_from"/><br/>
+                                    <span t-if="o.applicant_id.type_id" t-out="o.applicant_id.type_id.name"/>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <h5>Objet du stage</h5>
+                        <table style="width:100%; border-collapse:collapse; margin-bottom:15px;">
+                            <tr><th style="width:30%; text-align:left; padding:5px; border:1px solid #999;">Offre de stage</th><td style="padding:5px; border:1px solid #999;"><span t-out="o.job_id.name"/></td></tr>
+                            <tr><th style="text-align:left; padding:5px; border:1px solid #999;">Sujet</th><td style="padding:5px; border:1px solid #999;"><span t-field="o.subject"/></td></tr>
+                            <tr><th style="text-align:left; padding:5px; border:1px solid #999;">Date de début</th><td style="padding:5px; border:1px solid #999;"><span t-field="o.start_date"/></td></tr>
+                            <tr><th style="text-align:left; padding:5px; border:1px solid #999;">Date de fin</th><td style="padding:5px; border:1px solid #999;"><span t-field="o.end_date"/></td></tr>
+                            <tr><th style="text-align:left; padding:5px; border:1px solid #999;">Durée</th><td style="padding:5px; border:1px solid #999;"><span t-out="o.duration_days"/> jour(s)</td></tr>
+                        </table>
+
+                        <h5>Engagements</h5>
+                        <p>
+                            <strong>Article 1.</strong> L'entreprise accueille le stagiaire pour la
+                            durée et sur le sujet indiqués ci-dessus, sous la responsabilité de
+                            l'encadrant désigné.
+                        </p>
+                        <p>
+                            <strong>Article 2.</strong> Le stagiaire s'engage à respecter le
+                            règlement intérieur de l'entreprise et à garder confidentielles les
+                            informations dont il a connaissance pendant le stage.
+                        </p>
+                        <p>
+                            <strong>Article 3.</strong> L'établissement (ISG Sousse) assure le suivi
+                            pédagogique du stage et valide le rapport de stage.
+                        </p>
+
+                        <div style="margin-top:50px;">
+                            <table style="width:100%;">
+                                <tr>
+                                    <td style="width:50%;">
+                                        Signature de l'entreprise :
+                                        <br/><br/><br/>
+                                        ______________________
+                                    </td>
+                                    <td style="width:50%;">
+                                        Signature du stagiaire :
+                                        <br/><br/><br/>
+                                        ______________________
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

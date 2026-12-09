@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ===== Cartes sur la page d'accueil du portail (/my) ===== -->
+    <template id="portal_my_home_stage" name="Stages : accueil du portail"
+              inherit_id="portal.portal_my_home">
+        <xpath expr="//div[@id='portal_common_category']" position="inside">
+            <t t-call="portal.portal_docs_entry">
+                <t t-set="title">Mes offres de stage</t>
+                <t t-set="text">Consultez et modifiez les offres de votre entreprise</t>
+                <t t-set="url" t-value="'/my/stage/offers'"/>
+                <t t-set="config_card" t-value="True"/>
+            </t>
+            <t t-call="portal.portal_docs_entry">
+                <t t-set="title">Candidats</t>
+                <t t-set="text">Les candidatures reçues, classées par score de matching</t>
+                <t t-set="url" t-value="'/my/stage/applicants'"/>
+                <t t-set="config_card" t-value="True"/>
+            </t>
+            <t t-call="portal.portal_docs_entry">
+                <t t-set="title">Conventions de stage</t>
+                <t t-set="text">Suivez et téléchargez vos conventions</t>
+                <t t-set="url" t-value="'/my/stage/agreements'"/>
+                <t t-set="config_card" t-value="True"/>
+            </t>
+        </xpath>
+    </template>
+
+    <!-- ===== Liste des offres ===== -->
+    <template id="portal_stage_offers" name="Mes offres de stage">
+        <t t-call="portal.portal_layout">
+            <t t-set="additional_title">Mes offres de stage</t>
+            <div class="container mt-4">
+                <h3>Mes offres de stage</h3>
+                <t t-if="offers">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Poste</th>
+                                    <th>Ville</th>
+                                    <th>Niveau minimum</th>
+                                    <th>Compétences demandées</th>
+                                    <th>Postes</th>
+                                    <th/>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="offers" t-as="offer">
+                                    <td><span t-field="offer.name"/></td>
+                                    <td><span t-out="offer.isg_city or '—'"/></td>
+                                    <td><span t-out="offer.isg_min_degree_id.name or '—'"/></td>
+                                    <td>
+                                        <t t-foreach="offer.custom_skill_ids" t-as="skill">
+                                            <span class="badge text-bg-secondary me-1" t-out="skill.name"/>
+                                        </t>
+                                    </td>
+                                    <td><span t-out="offer.no_of_recruitment"/></td>
+                                    <td class="text-end">
+                                        <a class="btn btn-sm btn-primary"
+                                           t-attf-href="/my/stage/offers/#{offer.id}">Voir / modifier</a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+                <t t-else="">
+                    <p class="text-muted">Aucune offre de stage n'est rattachée à votre entreprise.</p>
+                </t>
+                <a href="/my" class="btn btn-link ps-0">← Retour à mon compte</a>
+            </div>
+        </t>
+    </template>
+
+    <!-- ===== Détail / modification d'une offre + ses candidats ===== -->
+    <template id="portal_stage_offer_detail" name="Offre de stage : détail">
+        <t t-call="portal.portal_layout">
+            <t t-set="additional_title">Offre de stage</t>
+            <div class="container mt-4">
+                <h3 t-out="offer.name"/>
+                <div t-if="saved" class="alert alert-success">Les modifications ont été enregistrées.</div>
+
+                <form t-attf-action="/my/stage/offers/#{offer.id}/update" method="post" class="mb-4">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="name">Intitulé du poste</label>
+                            <input type="text" class="form-control" id="name" name="name"
+                                   t-att-value="offer.name" required="required"/>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label" for="isg_city">Ville</label>
+                            <input type="text" class="form-control" id="isg_city" name="isg_city"
+                                   t-att-value="offer.isg_city"/>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label" for="no_of_recruitment">Nombre de postes</label>
+                            <input type="number" min="1" class="form-control" id="no_of_recruitment"
+                                   name="no_of_recruitment" t-att-value="offer.no_of_recruitment"/>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="isg_min_degree_id">Niveau d'études minimum</label>
+                            <select class="form-select" id="isg_min_degree_id" name="isg_min_degree_id">
+                                <option value="">— Aucun —</option>
+                                <t t-foreach="degrees" t-as="degree">
+                                    <option t-att-value="degree.id"
+                                            t-att-selected="'selected' if offer.isg_min_degree_id == degree else None"
+                                            t-out="degree.name"/>
+                                </t>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary mt-3">Enregistrer</button>
+                </form>
+
+                <h4>Candidats pour cette offre</h4>
+                <t t-call="isg_stage_management.portal_stage_applicant_table"/>
+                <a href="/my/stage/offers" class="btn btn-link ps-0">← Retour aux offres</a>
+            </div>
+        </t>
+    </template>
+
+    <!-- ===== Tableau des candidats (réutilisé) ===== -->
+    <template id="portal_stage_applicant_table" name="Tableau des candidats">
+        <t t-if="applicants">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Candidat</th>
+                            <th>Offre</th>
+                            <th>Étape</th>
+                            <th>Compétences</th>
+                            <th class="text-end">Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="applicants" t-as="applicant">
+                            <td><span t-out="applicant.partner_name"/></td>
+                            <td><span t-out="applicant.job_id.name"/></td>
+                            <td><span t-out="applicant.stage_id.name"/></td>
+                            <td>
+                                <t t-foreach="applicant.custom_skill_ids" t-as="skill">
+                                    <span class="badge text-bg-secondary me-1" t-out="skill.name"/>
+                                </t>
+                            </td>
+                            <td class="text-end">
+                                <span t-attf-class="badge #{'text-bg-success' if applicant.isg_matching_level == 'high' else 'text-bg-warning' if applicant.isg_matching_level == 'medium' else 'text-bg-danger'}">
+                                    <t t-out="'%.0f' % applicant.isg_matching_score"/> %
+                                </span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </t>
+        <t t-else="">
+            <p class="text-muted">Aucune candidature pour le moment.</p>
+        </t>
+    </template>
+
+    <template id="portal_stage_applicants" name="Candidats de mon entreprise">
+        <t t-call="portal.portal_layout">
+            <t t-set="additional_title">Candidats</t>
+            <div class="container mt-4">
+                <h3>Candidatures reçues</h3>
+                <t t-call="isg_stage_management.portal_stage_applicant_table"/>
+                <a href="/my" class="btn btn-link ps-0">← Retour à mon compte</a>
+            </div>
+        </t>
+    </template>
+
+    <!-- ===== Conventions ===== -->
+    <template id="portal_stage_agreements" name="Mes conventions de stage">
+        <t t-call="portal.portal_layout">
+            <t t-set="additional_title">Conventions de stage</t>
+            <div class="container mt-4">
+                <h3>Conventions de stage</h3>
+                <t t-if="agreements">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Référence</th>
+                                    <th>Stagiaire</th>
+                                    <th>Offre</th>
+                                    <th>Du</th>
+                                    <th>Au</th>
+                                    <th>État</th>
+                                    <th/>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="agreements" t-as="agreement">
+                                    <td><span t-out="agreement.name"/></td>
+                                    <td><span t-out="agreement.candidate_name"/></td>
+                                    <td><span t-out="agreement.job_id.name"/></td>
+                                    <td><span t-field="agreement.start_date"/></td>
+                                    <td><span t-field="agreement.end_date"/></td>
+                                    <td><span class="badge text-bg-info" t-field="agreement.state"/></td>
+                                    <td class="text-end">
+                                        <a class="btn btn-sm btn-secondary"
+                                           t-attf-href="/my/stage/agreements/#{agreement.id}/pdf">PDF</a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+                <t t-else="">
+                    <p class="text-muted">Aucune convention pour le moment.</p>
+                </t>
+                <a href="/my" class="btn btn-link ps-0">← Retour à mon compte</a>
+            </div>
+        </t>
+    </template>
+</odoo>
