@@ -12,6 +12,7 @@
                 <field name="applicant_id"/>
                 <field name="job_id"/>
                 <field name="partner_company_id" optional="show"/>
+                <field name="responsable_id" optional="hide"/>
                 <field name="start_date"/>
                 <field name="end_date"/>
                 <field name="matching_score" optional="show"/>
@@ -70,6 +71,7 @@
                             <field name="duration_days"/>
                             <field name="supervisor"/>
                             <field name="supervisor_email"/>
+                            <field name="responsable_id"/>
                         </group>
                     </group>
                     <group string="Suivi" invisible="not sent_date and not signed_date">
@@ -116,6 +118,8 @@
                 <field name="job_id"/>
                 <field name="partner_company_id"/>
                 <field name="subject"/>
+                <field name="responsable_id"/>
+                <filter name="f_mine" string="Mes conventions" domain="[('responsable_id', '=', uid)]"/>
                 <filter name="f_draft" string="Brouillon" domain="[('state', '=', 'draft')]"/>
                 <filter name="f_sent" string="Envoyées" domain="[('state', '=', 'sent')]"/>
                 <filter name="f_signed" string="Signées" domain="[('state', '=', 'signed')]"/>

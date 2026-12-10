@@ -18,6 +18,7 @@
                             <field name="custom_skill_ids" widget="many2many_tags"
                                    options="{'color_field': 'color'}"/>
                             <field name="isg_city"/>
+                            <field name="isg_extracted_skills"/>
                         </group>
                         <group string="Compatibilité avec l'offre">
                             <field name="isg_matching_score"/>

@@ -1,11 +1,12 @@
 from odoo import api, fields, models
 
-# Pondération du score de compatibilité (identique dans le workflow n8n n°1)
-WEIGHT_SKILLS = 60.0
+# Pondération du score de compatibilité, confirmée par la cheffe de projet :
+# 70 % compétences, 20 % études, 10 % ville (le workflow n8n n°1 doit utiliser les mêmes).
+WEIGHT_SKILLS = 70.0
 WEIGHT_DEGREE = 20.0
-WEIGHT_CITY = 20.0
+WEIGHT_CITY = 10.0
 
-# Seuils de décision (identiques dans le workflow n8n n°1)
+# Seuils de décision (guide, workflow 1 étape 6)
 THRESHOLD_SELECTED = 70.0   # >= 70 %  : Présélectionné
 THRESHOLD_TO_STUDY = 40.0   # 40 à 69 % : À étudier ; < 40 % : Non retenu
 
@@ -44,6 +45,9 @@ class HrApplicant(models.Model):
         string='Compétences personnalisées',
     )
     isg_city = fields.Char(string='Ville du candidat')
+    isg_extracted_skills = fields.Text(
+        string='Compétences extraites du CV',
+        help="Texte libre écrit par le workflow n8n n°1 après analyse IA du CV.")
 
     # Score : calculé par Odoo, mais modifiable (le workflow n8n n°1 peut
     # l'écrire directement après l'analyse IA du CV).
@@ -86,9 +90,9 @@ class HrApplicant(models.Model):
     def _compute_isg_matching(self):
         """Score = moyenne pondérée des critères que l'offre définit.
 
-        - compétences (60) : part des compétences demandées que le candidat a
+        - compétences (70) : part des compétences demandées que le candidat a
         - niveau d'études (20) : niveau du candidat >= niveau minimum
-        - ville (20) : même ville que l'offre
+        - ville (10) : même ville que l'offre
         Un critère que l'offre ne définit pas est ignoré (le total est
         ramené à 100 sur les critères restants).
         """

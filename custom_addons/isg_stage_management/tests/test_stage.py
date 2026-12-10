@@ -60,13 +60,14 @@ class TestIsgStage(TransactionCase):
         # aucune compétence, pas d'études, pas de ville -> 0 %
         self.assertEqual(self.applicant.isg_matching_score, 0.0)
         self.assertEqual(self.applicant.isg_matching_level, 'low')
-        # 2 compétences sur 3 : 60 * 2/3 = 40 sur 100 -> 40 %
+        # 2 compétences sur 3 : 70 * 2/3 = 46,67 sur 100 -> 46,7 %
         self.applicant.custom_skill_ids = [(6, 0, [self.py.id, self.sql.id])]
-        self.assertEqual(self.applicant.isg_matching_score, 40.0)
+        self.assertEqual(self.applicant.isg_matching_score, 46.7)
         self.assertEqual(self.applicant.isg_matching_level, 'medium')
-        # + études suffisantes + même ville (casse et espaces ignorés) -> 80 %
+        # + études suffisantes (20) + même ville (10, casse et espaces ignorés)
+        # -> 46,67 + 20 + 10 = 76,67 -> 76,7 %
         self.applicant.write({'type_id': self.degree_master.id, 'isg_city': ' sousse '})
-        self.assertEqual(self.applicant.isg_matching_score, 80.0)
+        self.assertEqual(self.applicant.isg_matching_score, 76.7)
         self.assertEqual(self.applicant.isg_matching_level, 'high')
 
     def test_score_degree_insufficient(self):
@@ -75,7 +76,7 @@ class TestIsgStage(TransactionCase):
             'partner_name': 'Sara', 'job_id': job.id,
             'type_id': self.degree_bac.id, 'isg_city': 'Sousse',
             'custom_skill_ids': [(6, 0, [self.py.id, self.sql.id, self.odoo.id])]})
-        # 60 (compétences) + 0 (études) + 20 (ville) = 80
+        # 70 (compétences) + 0 (études) + 10 (ville) = 80
         self.assertEqual(app.isg_matching_score, 80.0)
 
     def test_score_ignores_undefined_criteria(self):
@@ -88,6 +89,19 @@ class TestIsgStage(TransactionCase):
         empty_job = self.env['hr.job'].create({'name': 'Stage vide'})
         app2 = self.env['hr.applicant'].create({'partner_name': 'X', 'job_id': empty_job.id})
         self.assertEqual(app2.isg_matching_score, 0.0)
+
+    def test_score_weights_70_20_10(self):
+        # chaque critère seul, avec les trois critères définis sur l'offre
+        only_skills = self.env['hr.applicant'].create({
+            'partner_name': 'S', 'job_id': self.job.id,
+            'custom_skill_ids': [(6, 0, [self.py.id, self.sql.id, self.odoo.id])]})
+        self.assertEqual(only_skills.isg_matching_score, 70.0)
+        only_degree = self.env['hr.applicant'].create({
+            'partner_name': 'D', 'job_id': self.job.id, 'type_id': self.degree_master.id})
+        self.assertEqual(only_degree.isg_matching_score, 20.0)
+        only_city = self.env['hr.applicant'].create({
+            'partner_name': 'C', 'job_id': self.job.id, 'isg_city': 'Sousse'})
+        self.assertEqual(only_city.isg_matching_score, 10.0)
 
     def test_score_can_be_written_by_n8n(self):
         self.applicant.write({'isg_matching_score': 91.5})
@@ -115,7 +129,8 @@ class TestIsgStage(TransactionCase):
         ag.action_mark_sent()
         self.assertEqual(ag.state, 'sent')
         self.assertTrue(ag.sent_date)
-        ag.action_mark_signed()
+        with patch('requests.post', return_value=_fake_response(200, {})):
+            ag.action_mark_signed()
         self.assertEqual(ag.state, 'signed')
         self.assertTrue(ag.signed_date)
         with self.assertRaises(UserError):
@@ -232,3 +247,40 @@ class TestIsgStage(TransactionCase):
             'group_ids': [(6, 0, [self.env.ref('base.group_portal').id])],
         })
         self.assertEqual(self.env['isg.stage.agreement'].with_user(student).search([]), ag)
+
+    # ---------------- ajouts demandés par le workflow n8n ----------------
+    def test_responsable_default_and_in_payload(self):
+        ag = self._agreement()
+        self.assertEqual(ag.responsable_id, self.env.user)
+        self.assertEqual(ag._prepare_webhook_payload()['responsable'], self.env.user.name)
+
+    def test_signed_webhook_called_with_agreement_id(self):
+        ag = self._agreement()
+        ag.action_mark_sent()
+        with patch('requests.post', return_value=_fake_response(200, {})) as post:
+            ag.action_mark_signed()
+        self.assertEqual(post.call_args.args[0], 'http://n8n:5678/webhook/convention-signee')
+        self.assertEqual(post.call_args.kwargs['json']['agreement_id'], ag.id)
+        self.assertEqual(ag.state, 'signed')
+
+    def test_signed_webhook_failure_does_not_block_signature(self):
+        ag = self._agreement()
+        ag.action_mark_sent()
+        with patch('requests.post', side_effect=requests.exceptions.ConnectionError('off')):
+            ag.action_mark_signed()
+        self.assertEqual(ag.state, 'signed')
+        self.assertTrue(any('pas pu être prévenu' in (m.body or '') for m in ag.message_ids))
+
+    def test_action_generer_pdf_creates_attachment(self):
+        ag = self._agreement()
+        result = ag.action_generer_pdf()
+        attachment = self.env['ir.attachment'].browse(result['attachment_id'])
+        self.assertTrue(attachment.exists())
+        self.assertEqual(attachment.res_model, 'isg.stage.agreement')
+        self.assertEqual(attachment.res_id, ag.id)
+        self.assertTrue(result['filename'].endswith('.pdf'))
+        self.assertEqual(ag.attachment_count, 1)
+
+    def test_extracted_skills_field(self):
+        self.applicant.isg_extracted_skills = 'Python, Docker, SQL'
+        self.assertEqual(self.applicant.isg_extracted_skills, 'Python, Docker, SQL')

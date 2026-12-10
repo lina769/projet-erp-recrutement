@@ -10,6 +10,8 @@ _logger = logging.getLogger(__name__)
 # Paramètres système (Paramètres > Technique > Paramètres système)
 PARAM_WEBHOOK_URL = 'isg_stage_management.n8n_webhook_url'
 DEFAULT_WEBHOOK_URL = 'http://n8n:5678/webhook/generer-convention'
+PARAM_SIGNED_WEBHOOK_URL = 'isg_stage_management.n8n_signed_webhook_url'
+DEFAULT_SIGNED_WEBHOOK_URL = 'http://n8n:5678/webhook/convention-signee'
 WEBHOOK_TIMEOUT = 30
 
 
@@ -40,6 +42,10 @@ class IsgStageAgreement(models.Model):
     candidate_name = fields.Char(related='applicant_id.partner_name', string='Nom du candidat')
     candidate_email = fields.Char(related='applicant_id.email_from', string='E-mail du candidat')
 
+    responsable_id = fields.Many2one(
+        'res.users', string='Responsable',
+        default=lambda self: self.env.user, tracking=True,
+        help="Responsable du suivi de cette convention côté école.")
     subject = fields.Char(string='Sujet du stage', required=True, tracking=True)
     start_date = fields.Date(string='Date de début', required=True, tracking=True)
     end_date = fields.Date(string='Date de fin', required=True, tracking=True)
@@ -182,6 +188,8 @@ class IsgStageAgreement(models.Model):
             'duration_days': self.duration_days,
             'supervisor': self.supervisor or '',
             'supervisor_email': self.supervisor_email or '',
+            'responsable': self.responsable_id.name or '',
+            'responsable_email': self.responsable_id.email or '',
             'matching_score': self.matching_score,
             'odoo_url': base_url,
         }
@@ -267,6 +275,52 @@ class IsgStageAgreement(models.Model):
             if rec.state != 'sent':
                 raise UserError(_("Seule une convention envoyée peut être marquée comme signée."))
         self.write({'state': 'signed', 'signed_date': fields.Date.context_today(self)})
+        for rec in self:
+            rec._notify_n8n_signed()
+
+    def _notify_n8n_signed(self):
+        """Prévient le workflow n8n n°2 que la convention est signée.
+
+        Au mieux : si n8n est éteint ou répond une erreur, la signature reste
+        enregistrée et un message est ajouté dans le chatter.
+        """
+        self.ensure_one()
+        url = self.env['ir.config_parameter'].sudo().get_param(
+            PARAM_SIGNED_WEBHOOK_URL, DEFAULT_SIGNED_WEBHOOK_URL)
+        payload = self._prepare_webhook_payload()
+        payload['signed_date'] = fields.Date.to_string(self.signed_date) if self.signed_date else ''
+        try:
+            response = requests.post(url, json=payload, timeout=WEBHOOK_TIMEOUT)
+            if not response.ok:
+                raise requests.exceptions.RequestException(
+                    "code %s" % response.status_code)
+        except requests.exceptions.RequestException as error:
+            _logger.warning("Webhook n8n « signée » impossible (%s) : %s", url, error)
+            self.message_post(body=_(
+                "Convention signée, mais n8n n'a pas pu être prévenu (%s).", error))
+            return False
+        self.message_post(body=_("n8n a été prévenu de la signature de la convention."))
+        return True
+
+    def action_generer_pdf(self):
+        """Génère le PDF de la convention et le joint à l'enregistrement.
+
+        Méthode publique, appelable en RPC (n8n) : retourne l'identifiant de la
+        pièce jointe créée et son nom de fichier.
+        """
+        self.ensure_one()
+        report = self.env.ref('isg_stage_management.action_report_isg_stage_agreement')
+        pdf, _fmt = report._render_qweb_pdf(report.report_name, self.ids)
+        filename = '%s.pdf' % (self.name or 'convention').replace('/', '-')
+        attachment = self.env['ir.attachment'].create({
+            'name': filename,
+            'type': 'binary',
+            'raw': pdf,
+            'res_model': self._name,
+            'res_id': self.id,
+            'mimetype': 'application/pdf',
+        })
+        return {'attachment_id': attachment.id, 'filename': filename}
 
     def action_mark_completed(self):
         for rec in self:
