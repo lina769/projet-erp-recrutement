@@ -1,6 +1,6 @@
 {
     'name': 'ISG Stage Management',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'summary': 'Conventions de stage, matching candidats/offres et portail des entreprises partenaires',
     'description': """
 Module de gestion des stages (ISG Sousse)

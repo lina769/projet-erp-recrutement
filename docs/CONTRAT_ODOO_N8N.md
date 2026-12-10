@@ -20,6 +20,10 @@ Dans le nœud Odoo de n8n, choisir « Custom Resource » et saisir le nom techni
 | `isg_matching_score` | Float | Score en % (calculé par Odoo, n8n peut l'écraser) |
 | `isg_matching_note` | Text | Détail du score |
 | `isg_matching_level` | Selection `high`/`medium`/`low` | Calculé : ≥70 / 40-69 / <40 |
+
+Pondération du score (confirmée par la cheffe de projet) : **70 % compétences, 20 % études, 10 % ville**.
+Compétences = part des compétences demandées par l'offre que le candidat possède ; études = niveau du candidat ≥ niveau minimum de l'offre (tout ou rien) ; ville = même ville (tout ou rien).
+Un critère que l'offre ne définit pas est ignoré (le total est ramené à 100 sur les critères restants).
 Champs natifs utiles : `partner_name`, `email_from`, `partner_phone`, `job_id`, `stage_id`, `type_id` (niveau d'études).
 
 ## Offre — `hr.job` (champs ajoutés)
