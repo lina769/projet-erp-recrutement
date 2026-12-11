@@ -1,0 +1,533 @@
+{
+  "name": "Workflow 1 - Candidature et score",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nouvelle-candidature",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "623ad1f2-6fb8-470f-96c0-615c610d066f",
+      "name": "Webhook : nouvelle candidature",
+      "webhookId": "09453b50-fe6a-4e02-a410-82fc7da175b8"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Données reçues (curl de test OU automatisation Odoo de Fatma)\nconst b = $json.body || {};\n\n// Odoo envoie l'ID dans \"_id\" ; nos tests l'envoient dans \"applicant_id\"\nconst id = b.applicant_id ?? b._id ?? b.id;\n\nif (!id) {\n  throw new Error(\"Aucun ID de candidature reçu dans le webhook\");\n}\n\nreturn { json: { applicant_id: Number(id) } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "7313b1d6-ae7a-4f71-91da-d73daa38b55b",
+      "name": "ID du candidat"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://odoo:8069/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\"db_projet\", 2, \"admin\",\n             \"hr.applicant\", \"read\",\n             [[{{ $json.applicant_id }}]],\n             {\"fields\": [\"partner_name\", \"email_from\", \"partner_phone\",\n                         \"job_id\", \"type_id\", \"isg_city\", \"custom_skill_ids\",\n                         \"stage_id\", \"isg_extracted_skills\"],\n              \"context\": {\"lang\": \"fr_FR\"}}]\n  },\n  \"id\": 1\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        416,
+        0
+      ],
+      "id": "226578da-5277-43d7-bba8-6b3a7b8c0d5b",
+      "name": "Odoo : lire la candidature"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://odoo:8069/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\"db_projet\", 2, \"admin\",\n             \"hr.job\", \"read\",\n             [[{{ $json.result[0].job_id[0] }}]],\n             {\"fields\": [\"name\", \"custom_skill_ids\", \"isg_min_degree_id\",\n                         \"isg_city\", \"partner_company_id\"],\n              \"context\": {\"lang\": \"fr_FR\"}}]\n  },\n  \"id\": 2\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        624,
+        0
+      ],
+      "id": "bb3d882c-6969-43fd-97cb-c0cf408121c8",
+      "name": "Odoo : lire le poste"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://odoo:8069/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\"db_projet\", 2, \"admin\",\n             \"ir.attachment\", \"search_read\",\n             [[[\"res_model\", \"=\", \"hr.applicant\"],\n               [\"res_id\", \"=\", {{ $('ID du candidat').item.json.applicant_id }}],\n               [\"mimetype\", \"=\", \"application/pdf\"]]],\n             {\"fields\": [\"name\", \"mimetype\", \"datas\"],\n              \"order\": \"id desc\", \"limit\": 1}]\n  },\n  \"id\": 3\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        832,
+        0
+      ],
+      "id": "d736ee7b-3e74-4ba5-ae95-e0d4f77491e2",
+      "name": "Odoo : chercher le CV"
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "result[0].datas",
+        "options": {
+          "fileName": "={{ $json.result[0].name }}",
+          "mimeType": "application/pdf"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1040,
+        0
+      ],
+      "id": "8d60ba3b-84d0-446d-91bd-2dd78105921e",
+      "name": "Convertir le CV en fichier"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "6b1f0410-23be-469e-aa6d-2b60e36afc54",
+      "name": "Extraire le texte du CV"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://odoo:8069/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\"db_projet\", 2, \"admin\",\n             \"isg.stage.skill\", \"search_read\",\n             [[[\"active\", \"=\", true]]],\n             {\"fields\": [\"id\", \"name\"]}]\n  },\n  \"id\": 4\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1456,
+        0
+      ],
+      "id": "6afe007d-37cd-4816-a7fd-caf22ce34737",
+      "name": "Odoo : lister les compétences"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "models/gemini-3.5-flash-lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Tu es un assistant de recrutement. Analyse le CV ci-dessous.\n\nListe des compétences existant dans notre système :\n{{ $('Odoo : lister les compétences').item.json.result.map(s => s.name).join(', ') }}\n\nRéponds UNIQUEMENT avec un objet JSON valide, sans texte autour, sans balises ```, au format exact :\n{\n  \"competences_extraites\": [\"toutes les compétences trouvées dans le CV\"],\n  \"competences_odoo\": [\"uniquement les compétences de la liste ci-dessus présentes dans le CV, écrites EXACTEMENT comme dans la liste\"],\n  \"ville\": \"ville du candidat ou chaîne vide\",\n  \"niveau_etudes\": \"diplôme le plus élevé ou chaîne vide\"\n}\n\nRègle : une compétence du CV correspond à une compétence de la liste si elle désigne la même chose (exemple : \"SQL\" ou \"PostgreSQL\" correspondent à \"SQL / PostgreSQL\"). N'invente aucune compétence.\n\nCV :\n{{ $('Extraire le texte du CV').item.json.text }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        1664,
+        0
+      ],
+      "id": "8a990409-8124-4660-853f-ed7c9351c8bd",
+      "name": "Gemini : analyser le CV",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "7HIn2jBg5ULphhEa",
+          "name": "Gemini ISG"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Gemini peut couper sa réponse en plusieurs morceaux (parts) : on les recolle\nconst r = $json;\nconst parts = r?.content?.parts ?? r?.candidates?.[0]?.content?.parts ?? [];\n\nlet texte = parts\n  .map(p => p.text ?? '')     // on garde seulement le texte de chaque morceau\n  .join('');                   // on les met bout à bout\n\n// Si rien n'a été trouvé dans \"parts\", on essaie les autres emplacements possibles\nif (!texte) texte = r?.text ?? r?.message?.content ?? '';\n\n// Enlever les éventuelles balises ```json ... ```\ntexte = String(texte).replace(/```json/gi, '').replace(/```/g, '').trim();\n\nlet analyse;\ntry {\n  analyse = JSON.parse(texte);\n} catch (e) {\n  throw new Error(\"Réponse de Gemini illisible : \" + texte.slice(0, 200));\n}\n\nreturn {\n  json: {\n    competences_extraites: analyse.competences_extraites || [],\n    competences_odoo: analyse.competences_odoo || [],\n    ville: analyse.ville || '',\n    niveau_etudes: analyse.niveau_etudes || ''\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        0
+      ],
+      "id": "7eed5f8f-2526-44ff-842e-6dbb97a954e1",
+      "name": "Lire la réponse de Gemini"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://odoo:8069/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\"db_projet\", 2, \"admin\",\n             \"hr.recruitment.degree\", \"read\",\n             [{{ JSON.stringify([\n                 $('Odoo : lire la candidature').item.json.result[0].type_id[0],\n                 $('Odoo : lire le poste').item.json.result[0].isg_min_degree_id[0]\n               ].filter(Boolean)) }}],\n             {\"fields\": [\"name\", \"sequence\"]}]\n  },\n  \"id\": 5\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2224,
+        0
+      ],
+      "id": "b7140bf2-949f-4dd0-a006-8df7cc21658e",
+      "name": "Odoo : lire les niveaux d'études"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// ===== Pondération décidée par l'équipe (cahier des charges) =====\nconst POIDS = { competences: 70, etudes: 20, ville: 10 };\nconst SEUIL_PRESELECTION = 70;  // >= 70 % : Présélectionné\nconst SEUIL_A_ETUDIER = 40;     // 40 à 69 % : À étudier ; < 40 % : Non retenu\n\n// ===== Données des nœuds précédents =====\nconst cand   = $('Odoo : lire la candidature').item.json.result[0];\nconst poste  = $('Odoo : lire le poste').item.json.result[0];\nconst skills = $('Odoo : lister les compétences').item.json.result;  // [{id, name}]\nconst ia     = $('Lire la réponse de Gemini').item.json;\nconst niveaux = $json.result || [];                                   // [{id, name, sequence}]\n\nconst norm = (s) => String(s || '').trim().toLowerCase();\n\n// 1) Noms trouvés par Gemini → ID des compétences Odoo\nconst nomsIA = (ia.competences_odoo || []).map(norm);\nconst idsIA = skills.filter(s => nomsIA.includes(norm(s.name))).map(s => s.id);\n\n// Compétences du candidat = celles déjà sur la fiche + celles trouvées dans le CV\nconst competencesCandidat = [...new Set([...(cand.custom_skill_ids || []), ...idsIA])];\n\nlet total = 0, obtenu = 0;\nconst notes = [];\n\n// 2) Compétences (70)\nconst demandees = poste.custom_skill_ids || [];\nif (demandees.length) {\n  const communes = demandees.filter(id => competencesCandidat.includes(id));\n  total += POIDS.competences;\n  obtenu += POIDS.competences * communes.length / demandees.length;\n  notes.push(`Compétences : ${communes.length}/${demandees.length} en commun`);\n}\n\n// 3) Niveau d'études (20) : séquence du diplôme du candidat >= séquence du niveau minimum\nif (poste.isg_min_degree_id) {\n  const seq = (id) => (niveaux.find(n => n.id === id) || {}).sequence;\n  const ok = Boolean(cand.type_id) && seq(cand.type_id[0]) >= seq(poste.isg_min_degree_id[0]);\n  total += POIDS.etudes;\n  obtenu += ok ? POIDS.etudes : 0;\n  notes.push(`Études : niveau ${ok ? 'suffisant' : 'insuffisant'}`);\n}\n\n// 4) Ville (10) : ville de la fiche, sinon ville trouvée dans le CV\nconst villeCandidat = cand.isg_city || ia.ville;\nif (norm(poste.isg_city)) {\n  const ok = norm(villeCandidat) === norm(poste.isg_city);\n  total += POIDS.ville;\n  obtenu += ok ? POIDS.ville : 0;\n  notes.push(`Ville : ${ok ? 'identique' : 'différente'}`);\n}\n\n// 5) Score sur 100, arrondi à 1 décimale, et étape proposée\nconst score = total ? Math.round((obtenu * 100 / total) * 10) / 10 : 0;\nconst etape = score >= SEUIL_PRESELECTION ? 'Présélectionné'\n            : score >= SEUIL_A_ETUDIER   ? 'À étudier'\n            : 'Non retenu';\n\nreturn {\n  json: {\n    applicant_id: cand.id,\n    candidat: cand.partner_name,\n    email: cand.email_from,\n    poste: poste.name,\n    competences_ids: competencesCandidat,\n    competences_texte: (ia.competences_extraites || []).join(', '),\n    score: score,\n    note: notes.join(' | ') + ' (calcul n8n 70/20/10)',\n    etape: etape\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2432,
+        0
+      ],
+      "id": "326ea2f9-8570-4bc1-ac10-b2525e0d23d0",
+      "name": "Calculer le score"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://odoo:8069/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\"db_projet\", 2, \"admin\",\n             \"hr.applicant\", \"write\",\n             [[{{ $json.applicant_id }}],\n              {\"custom_skill_ids\": [[6, 0, {{ JSON.stringify($json.competences_ids) }}]],\n               \"isg_extracted_skills\": {{ JSON.stringify($json.competences_texte) }}}]]\n  },\n  \"id\": 6\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2640,
+        0
+      ],
+      "id": "774abf50-f27e-4436-b5be-6f89bf363f82",
+      "name": "Odoo : écrire les compétences"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://odoo:8069/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\"db_projet\", 2, \"admin\",\n             \"hr.applicant\", \"write\",\n             [[{{ $('Calculer le score').item.json.applicant_id }}],\n              {\"isg_matching_score\": {{ $('Calculer le score').item.json.score }},\n               \"isg_matching_note\": {{ JSON.stringify($('Calculer le score').item.json.note) }}}]]\n  },\n  \"id\": 7\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2848,
+        0
+      ],
+      "id": "e65bd360-c059-4fec-b1c0-1c1afd8c3934",
+      "name": "Odoo : écrire le score"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://odoo:8069/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\"db_projet\", 2, \"admin\",\n             \"hr.recruitment.stage\", \"search_read\",\n             [[[\"name\", \"=\", {{ JSON.stringify($('Calculer le score').item.json.etape) }}]]],\n             {\"fields\": [\"id\", \"name\"], \"limit\": 1,\n              \"context\": {\"lang\": \"fr_FR\"}}]\n  },\n  \"id\": 8\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3056,
+        0
+      ],
+      "id": "46b2cc72-eda4-4804-ab75-afb87b40d43d",
+      "name": "Odoo : trouver l'étape"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://odoo:8069/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\"db_projet\", 2, \"admin\",\n             \"hr.applicant\", \"write\",\n             [[{{ $('Calculer le score').item.json.applicant_id }}],\n              {\"stage_id\": {{ $json.result[0].id }}}]]\n  },\n  \"id\": 9\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3248,
+        16
+      ],
+      "id": "50f99386-55eb-4acd-b221-f38f9bb02d96",
+      "name": "Odoo : changer l'étape"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const c = $('Calculer le score').item.json;\n\nif (!c.email) {\n  throw new Error(\"Le candidat n'a pas d'adresse e-mail\");\n}\n\nconst nom = c.candidat || 'Madame, Monsieur';\nconst poste = c.poste || 'le poste demandé';\nconst signature = \"\\n\\nCordialement,\\nL'équipe Recrutement\\nPlateforme de Recrutement, Stages et Opportunités\";\n\nlet sujet, texte;\n\nif (c.etape === 'Présélectionné') {\n  sujet = `Votre candidature – ${poste} : présélectionnée`;\n  texte = `Bonjour ${nom},\\n\\nNous avons le plaisir de vous informer que votre candidature pour « ${poste} » a été présélectionnée.\\n\\nNotre équipe vous contactera prochainement pour la suite du processus.` + signature;\n} else if (c.etape === 'À étudier') {\n  sujet = `Votre candidature – ${poste} : en cours d'étude`;\n  texte = `Bonjour ${nom},\\n\\nNous avons bien reçu votre candidature pour « ${poste} ».\\n\\nElle est actuellement en cours d'étude par notre équipe. Nous reviendrons vers vous dès que possible.` + signature;\n} else {\n  sujet = `Votre candidature – ${poste}`;\n  texte = `Bonjour ${nom},\\n\\nNous vous remercions pour l'intérêt que vous portez à « ${poste} ».\\n\\nAprès étude de votre candidature, nous sommes au regret de vous informer qu'elle n'a pas été retenue pour cette offre. Nous vous encourageons à postuler à nos prochaines opportunités.` + signature;\n}\n\nreturn { json: { email: c.email, etape: c.etape, sujet, texte } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3456,
+        16
+      ],
+      "id": "ff494f28-86b4-4bcb-b937-74cc1bb54a67",
+      "name": "Préparer l'e-mail"
+    },
+    {
+      "parameters": {
+        "fromEmail": "isg.recrutement.26@gmail.com",
+        "toEmail": "={{ $json.email }}",
+        "subject": "={{ $json.sujet }}",
+        "emailFormat": "text",
+        "text": "={{ $json.texte }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        3664,
+        16
+      ],
+      "id": "a77c7b2a-c76d-45d8-b6ec-63a1f459218f",
+      "name": "E-mail : résultat au candidat",
+      "webhookId": "37711bf8-1798-47c7-a14d-d5fb3b11b580",
+      "credentials": {
+        "smtp": {
+          "id": "C54AInh04BfXJKvc",
+          "name": "Gmail ISG"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook : nouvelle candidature": {
+      "main": [
+        [
+          {
+            "node": "ID du candidat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ID du candidat": {
+      "main": [
+        [
+          {
+            "node": "Odoo : lire la candidature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo : lire la candidature": {
+      "main": [
+        [
+          {
+            "node": "Odoo : lire le poste",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo : lire le poste": {
+      "main": [
+        [
+          {
+            "node": "Odoo : chercher le CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo : chercher le CV": {
+      "main": [
+        [
+          {
+            "node": "Convertir le CV en fichier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convertir le CV en fichier": {
+      "main": [
+        [
+          {
+            "node": "Extraire le texte du CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraire le texte du CV": {
+      "main": [
+        [
+          {
+            "node": "Odoo : lister les compétences",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo : lister les compétences": {
+      "main": [
+        [
+          {
+            "node": "Gemini : analyser le CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini : analyser le CV": {
+      "main": [
+        [
+          {
+            "node": "Lire la réponse de Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire la réponse de Gemini": {
+      "main": [
+        [
+          {
+            "node": "Odoo : lire les niveaux d'études",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo : lire les niveaux d'études": {
+      "main": [
+        [
+          {
+            "node": "Calculer le score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculer le score": {
+      "main": [
+        [
+          {
+            "node": "Odoo : écrire les compétences",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo : écrire les compétences": {
+      "main": [
+        [
+          {
+            "node": "Odoo : écrire le score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo : écrire le score": {
+      "main": [
+        [
+          {
+            "node": "Odoo : trouver l'étape",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo : trouver l'étape": {
+      "main": [
+        [
+          {
+            "node": "Odoo : changer l'étape",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo : changer l'étape": {
+      "main": [
+        [
+          {
+            "node": "Préparer l'e-mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Préparer l'e-mail": {
+      "main": [
+        [
+          {
+            "node": "E-mail : résultat au candidat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "a46b71c9-f932-4091-877d-bd8d9f8f101d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8f6da0499b10b7c2889d77e3c9d051f507c1abf4325a8e2e62a88b250e689d87"
+  },
+  "id": "S26bJSPRAuPzkj8u",
+  "tags": []
+}
