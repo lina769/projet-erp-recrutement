@@ -1,0 +1,507 @@
+{
+  "name": "Workflow 2 - Convention de stage",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "generer-convention",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d6729888-1b75-4720-b8ed-1ca809d8027f",
+      "name": "Webhook",
+      "webhookId": "d524da27-7a2d-475d-b07f-2e7f9cc58028"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Données envoyées par Odoo\nconst b = $json.body;\n\n// Champs indispensables (cahier des charges + e-mails pour l'envoi)\nconst required = ['start_date', 'end_date', 'supervisor', 'supervisor_email',\n                  'company_address', 'company_email', 'candidate_email'];\n\n// Un champ est manquant s'il est absent, vide ou à false (Odoo envoie false pour un champ vide)\nconst missing = required.filter(f => !b[f] || String(b[f]).trim() === '');\n\nreturn { json: { ...b, missing_fields: missing, is_complete: missing.length === 0 } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "9e2100d0-f2fa-423a-8ecc-2447cf9924a0",
+      "name": "Vérifier les champs"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "92d0e64e-aa57-48e5-9660-cf7a23291646",
+              "leftValue": "={{ $json.is_complete }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "600cf35a-7b2a-4602-9d25-8931c73ad9b3",
+      "name": "Tout est complet ?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"status\": \"missing\",\n  \"missing_fields\": {{ JSON.stringify($json.missing_fields) }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1040,
+        96
+      ],
+      "id": "faed1465-b079-4c7e-9f2e-1dfbbeb1832d",
+      "name": "Répondre : champs manquants"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"status\": \"ok\"}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1664,
+        -96
+      ],
+      "id": "5d2f1784-e9a7-4cc3-87eb-1ee5105d9572",
+      "name": "Répondre : ok"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://odoo:8069/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\"db_projet\", 2, \"admin\",\n             \"isg.stage.agreement\", \"action_generer_pdf\",\n                          [[{{ $json.agreement_id }}]],\n             {\"context\": {\"lang\": \"fr_FR\"}}]\n  },\n  \"id\": 1\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        832,
+        -96
+      ],
+      "id": "d462bf78-53f1-4326-8d1c-98bed0a6efb0",
+      "name": "Odoo : générer le PDF"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://odoo:8069/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\"db_projet\", 2, \"admin\",\n             \"ir.attachment\", \"read\",\n             [[{{ $json.result.attachment_id }}]],\n             {\"fields\": [\"name\", \"mimetype\", \"datas\"]}]\n  },\n  \"id\": 2\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1040,
+        -96
+      ],
+      "id": "880b9330-db68-4f9e-9068-23eeb334c341",
+      "name": "Odoo : lire le PDF"
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "result[0].datas",
+        "options": {
+          "fileName": "={{ $json.result[0].name }}",
+          "mimeType": "application/pdf"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1248,
+        -96
+      ],
+      "id": "587be922-e1b7-4752-9942-383d628f6814",
+      "name": "Convertir en fichier PDF"
+    },
+    {
+      "parameters": {
+        "fromEmail": "isg.recrutement.26@gmail.com",
+        "toEmail": "={{ $('Vérifier les champs').item.json.company_email }}",
+        "subject": "=Convention de stage {{ $('Vérifier les champs').item.json.reference }} – {{ $('Vérifier les champs').item.json.candidate }}",
+        "emailFormat": "text",
+        "text": "=Bonjour,\n\nVeuillez trouver ci-joint la convention de stage {{ $('Vérifier les champs').item.json.reference }} concernant {{ $('Vérifier les champs').item.json.candidate }}.\n\nSujet du stage : {{ $('Vérifier les champs').item.json.subject }}\nPériode : du {{ $('Vérifier les champs').item.json.start_date }} au {{ $('Vérifier les champs').item.json.end_date }} ({{ $('Vérifier les champs').item.json.duration_days }} jours)\nEncadrant : {{ $('Vérifier les champs').item.json.supervisor }}\n\nMerci de nous retourner la convention signée.\n\nCordialement,\nService des stages – ISG Sousse",
+        "options": {
+          "appendAttribution": false,
+          "attachments": "data",
+          "ccEmail": "={{ $('Vérifier les champs').item.json.candidate_email }}"
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1456,
+        -96
+      ],
+      "id": "b860a2e1-4f7f-4a9c-bea2-4761455cda0c",
+      "name": "E-mail : envoyer la convention",
+      "webhookId": "6d1a8427-5789-4864-a7a4-13ed3019f46d",
+      "credentials": {
+        "smtp": {
+          "id": "C54AInh04BfXJKvc",
+          "name": "Gmail ISG"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": "={{ $json.delai_relance_minutes }}",
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2080,
+        -96
+      ],
+      "id": "0408c822-a0be-407c-ae0f-90b067181d82",
+      "name": "Attendre avant relance",
+      "webhookId": "4913b7a5-15e5-4470-b0f7-d19c375ece1b"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://odoo:8069/jsonrpc",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"call\",\n  \"params\": {\n    \"service\": \"object\",\n    \"method\": \"execute_kw\",\n    \"args\": [\"db_projet\", 2, \"admin\",\n             \"isg.stage.agreement\", \"read\",\n             [[{{ $('Vérifier les champs').item.json.agreement_id }}]],\n             {\"fields\": [\"state\", \"signed_date\"]}]\n  },\n  \"id\": 3\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2288,
+        -96
+      ],
+      "id": "23faf7a0-9c65-40d7-8d2e-f13dfe206789",
+      "name": "Odoo : lire l'état"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "17dd896e-891f-4c91-9d6a-f43c835a30ae",
+              "leftValue": "={{ $json.result[0].state }}",
+              "rightValue": "sent",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2496,
+        -96
+      ],
+      "id": "b35b292e-4c3e-41de-b953-3e514de3355f",
+      "name": "Toujours pas signée ?"
+    },
+    {
+      "parameters": {
+        "fromEmail": "isg.recrutement.26@gmail.com",
+        "toEmail": "={{ $('Vérifier les champs').item.json.company_email }}",
+        "subject": "=Relance – Convention de stage {{ $('Vérifier les champs').item.json.reference }} en attente de signature",
+        "emailFormat": "text",
+        "text": "=Bonjour,\n\nSauf erreur de notre part, nous n'avons pas encore reçu la convention de stage {{ $('Vérifier les champs').item.json.reference }} signée, concernant {{ $('Vérifier les champs').item.json.candidate }}.\n\nPour rappel, le stage « {{ $('Vérifier les champs').item.json.subject }} » est prévu du {{ $('Vérifier les champs').item.json.start_date }} au {{ $('Vérifier les champs').item.json.end_date }}.\n\nMerci de nous retourner la convention signée dans les meilleurs délais.\n\nCordialement,\nService des stages – ISG Sousse",
+        "options": {
+          "appendAttribution": false,
+          "ccEmail": "={{ $('Vérifier les champs').item.json.responsable_email }}"
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2704,
+        -192
+      ],
+      "id": "3a54da35-d1cd-424d-89db-7a158e0e1bb5",
+      "name": "E-mail : relance",
+      "webhookId": "05605d40-06bd-4b99-b046-e1bc4bd3401a",
+      "credentials": {
+        "smtp": {
+          "id": "C54AInh04BfXJKvc",
+          "name": "Gmail ISG"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "convention-signee",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        384
+      ],
+      "id": "dcaf9b9b-274c-4e2c-ad5b-029339d65699",
+      "name": "Webhook : convention signée",
+      "webhookId": "f47a628c-c3c5-4ba0-8991-7f2e6bbd0711"
+    },
+    {
+      "parameters": {
+        "fromEmail": "isg.recrutement.26@gmail.com",
+        "toEmail": "={{ $json.body.candidate_email }}",
+        "subject": "=Convention de stage {{ $json.body.reference }} signée",
+        "emailFormat": "text",
+        "text": "=Bonjour {{ $json.body.candidate }},\n\nNous vous confirmons que la convention de stage {{ $json.body.reference }} a été signée le {{ $json.body.signed_date }}.\n\nEntreprise d'accueil : {{ $json.body.company }}\nSujet du stage : {{ $json.body.subject }}\nPériode : du {{ $json.body.start_date }} au {{ $json.body.end_date }}\nEncadrant : {{ $json.body.supervisor }}\n\nNous vous souhaitons un excellent stage.\n\nCordialement,\nService des stages – ISG Sousse",
+        "options": {
+          "appendAttribution": false,
+          "ccEmail": "={{ $json.body.company_email }}, {{ $json.body.responsable_email }}"
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        208,
+        384
+      ],
+      "id": "9a331bc0-91f2-4d91-9762-d0926d1a3f82",
+      "name": "E-mail : confirmation de signature",
+      "webhookId": "2c3c4008-c92f-4089-b7fa-b84998913291",
+      "credentials": {
+        "smtp": {
+          "id": "C54AInh04BfXJKvc",
+          "name": "Gmail ISG"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "56e5abf5-7554-4d71-a14e-3e5e59318b44",
+              "name": "delai_relance_minutes",
+              "value": 7200,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1872,
+        -96
+      ],
+      "id": "83f5df55-affa-4501-8f4b-60826094d0d1",
+      "name": "Paramètres de relance"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Vérifier les champs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vérifier les champs": {
+      "main": [
+        [
+          {
+            "node": "Tout est complet ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tout est complet ?": {
+      "main": [
+        [
+          {
+            "node": "Odoo : générer le PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Répondre : champs manquants",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo : générer le PDF": {
+      "main": [
+        [
+          {
+            "node": "Odoo : lire le PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo : lire le PDF": {
+      "main": [
+        [
+          {
+            "node": "Convertir en fichier PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convertir en fichier PDF": {
+      "main": [
+        [
+          {
+            "node": "E-mail : envoyer la convention",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E-mail : envoyer la convention": {
+      "main": [
+        [
+          {
+            "node": "Répondre : ok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Répondre : ok": {
+      "main": [
+        [
+          {
+            "node": "Paramètres de relance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attendre avant relance": {
+      "main": [
+        [
+          {
+            "node": "Odoo : lire l'état",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Odoo : lire l'état": {
+      "main": [
+        [
+          {
+            "node": "Toujours pas signée ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Toujours pas signée ?": {
+      "main": [
+        [
+          {
+            "node": "E-mail : relance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook : convention signée": {
+      "main": [
+        [
+          {
+            "node": "E-mail : confirmation de signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paramètres de relance": {
+      "main": [
+        [
+          {
+            "node": "Attendre avant relance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "52980173-66e6-49f2-98ae-be6c80f396de",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8f6da0499b10b7c2889d77e3c9d051f507c1abf4325a8e2e62a88b250e689d87"
+  },
+  "id": "iO8WigN27Fy1ofA4",
+  "tags": []
+}
